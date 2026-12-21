@@ -41,11 +41,21 @@ extern "C" {
 #include "util.h"
 #include "rvmlib.h"
 #include "recvarl.h"
+#include <stddef.h>
+
+/* Size of the header in front of vfld. This is NOT sizeof(recvarl_length_t):
+ * vfld is an unsigned long array, so on LP64 it is aligned to 8 bytes and
+ * there are 4 bytes of padding after 'length'. Sizing the allocation with
+ * sizeof(recvarl_length_t) made every variable-length resolution log record
+ * 4 bytes too short; the tail of the record (typically the terminating NUL
+ * of a file name) then lived in the next RVM chunk and got overwritten,
+ * which corrupted names shipped during directory resolution. */
+#define RECVARL_HDR ((int)offsetof(recvarl, vfld))
 
 void *recvarl::operator new(size_t size, int recvsize)
 {
     recvarl *r = 0;
-    r = (recvarl *)rvmlib_rec_malloc(recvsize + sizeof(recvarl_length_t));
+    r = (recvarl *)rvmlib_rec_malloc(recvsize + RECVARL_HDR);
     CODA_ASSERT(r);
     return (r);
 }
@@ -64,7 +74,7 @@ void recvarl::operator delete(void *deadobj)
 
 recvarl::recvarl(int recvarlsize)
 {
-    rvmlib_set_range(this, recvarlsize + sizeof(recvarl_length_t));
+    rvmlib_set_range(this, recvarlsize + RECVARL_HDR);
     length  = recvarlsize;
     char *c = (char *)&(this->vfld[0]);
     memset(c, 0, recvarlsize);
@@ -80,12 +90,12 @@ recvarl::~recvarl()
 
 int recvarl::size()
 { /* return size of particular instance of varl class */
-    return (length + sizeof(length));
+    return (length + RECVARL_HDR);
 }
 
 void *recvarl::end()
 {
-    return ((char *)this + length + sizeof(length));
+    return ((char *)this + length + RECVARL_HDR);
 }
 
 /* not sure if this will work */
