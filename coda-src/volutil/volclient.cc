@@ -144,6 +144,14 @@ void ReadConfigFile(void)
     CODACONF_STR(vicedir, "vicedir", "/vice");
 
     vice_dir_init(vicedir);
+
+    /* Default to the server identity from server.conf (as codasrv does). */
+    const char *cfghost = NULL;
+    CODACONF_STR(cfghost, "hostname", NULL);
+    if (cfghost && *cfghost) {
+        strncpy(s_hostname, cfghost, sizeof(s_hostname) - 1);
+        s_hostname[sizeof(s_hostname) - 1] = '\0';
+    }
 }
 
 int main(int argc, char **argv)

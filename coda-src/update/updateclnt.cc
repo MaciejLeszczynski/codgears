@@ -325,6 +325,15 @@ static void ReadConfigFile()
 
     /* Host name list from multiple configs. */
     hostname(CodaSrvHost);
+
+    /* Prefer the server identity from server.conf (as codasrv does), so we
+     * reach the local codasrv when it is bound to a non-default address. */
+    const char *cfghost = NULL;
+    CODACONF_STR(cfghost, "hostname", NULL);
+    if (cfghost && *cfghost) {
+        strncpy(CodaSrvHost, cfghost, sizeof(CodaSrvHost) - 1);
+        CodaSrvHost[sizeof(CodaSrvHost) - 1] = '\0';
+    }
 }
 
 static void mkdir_ifnotexists(const char *component)
