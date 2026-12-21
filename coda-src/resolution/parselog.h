@@ -45,6 +45,6 @@ struct remoteloglist : public olink {
 extern void ParseRemoteLogs(char *, int, int, olist **, rsle **);
 extern void DeallocateRemoteLogs(olist *);
 extern remoteloglist *FindLogList(he *, VnodeId, Unique_t);
-extern olist *FindRemoteLog(olist *, unsigned long, ViceFid *);
+extern olist *FindRemoteLog(olist *, uint32_t, ViceFid *);
 
 #endif /* _PARSELOG_H_ */

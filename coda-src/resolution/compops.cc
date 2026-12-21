@@ -40,7 +40,7 @@ extern "C" {
 #include "parselog.h"
 
 // ********** Private Routines *************
-static olist *ExtractLog(olist *, unsigned long, ViceFid *);
+static olist *ExtractLog(olist *, uint32_t, ViceFid *);
 static olist **ExtractRemoteLogs(olist *, ViceFid *, int *);
 static arrlist *FindRemoteOps(arrlist *, olist **, int);
 static arrlist *MergeRemoteOps(arrlist *, int);
@@ -67,14 +67,22 @@ arrlist *ComputeCompOps(olist *AllLogs, ViceFid *Fid)
     arrlist *MergedRmtOps = NULL;
     arrlist *CompOps      = NULL;
     olist *llog           = NULL;
+    olist emptylog;
     LogMsg(0, SrvDebugLevel, stdout, "ComputeCompOps: fid(0x%x.%x.%x)\n",
            Fid->Volume, Fid->Vnode, Fid->Unique);
 
     // Extract local log
     {
         llog = ExtractLog(AllLogs, ThisHostAddr, Fid);
-        if (!llog)
-            return NULL;
+        if (!llog) {
+            /* This replica has not logged any mutation of the directory,
+             * e.g. it was down while the other replicas made all the
+             * changes. Every remote operation is then non-local, so use
+             * an empty local log instead of failing the resolution. */
+            LogMsg(0, SrvDebugLevel, stdout,
+                   "ComputeCompOps: no local log, treating it as empty\n");
+            llog = &emptylog;
+        }
         sllog = SortLog(llog);
         LogMsg(10, SrvDebugLevel, stdout, "***** Local Log is \n");
         if (SrvDebugLevel > 10)
@@ -132,7 +140,7 @@ Exit: {
 
 // ExtractLog
 //	Find the log entries for a vnode spooled by a given host
-static olist *ExtractLog(olist *logs, unsigned long hostid, ViceFid *Fid)
+static olist *ExtractLog(olist *logs, uint32_t hostid, ViceFid *Fid)
 {
     LogMsg(9, SrvDebugLevel, stdout,
            "Entering ExtractLog (0x%x), (0x%x.%x.%x)\n", hostid, Fid->Volume,
@@ -172,7 +180,7 @@ static olist **ExtractRemoteLogs(olist *logs, ViceFid *Fid, int *nlists)
     he *hoste;
     int index = 0;
     while ((hoste = (he *)next())) {
-        if (hoste->hid == (long)ThisHostAddr)
+        if (hoste->hid == (uint32_t)ThisHostAddr)
             continue;
         rmtlogs[index] = ExtractLog(logs, hoste->hid, Fid);
         if (!rmtlogs[index])
@@ -197,6 +205,13 @@ static arrlist *FindRemoteOps(arrlist *sllog, olist **rlogs, int nrmtsites)
     {
         CommonPoints = (rsle **)malloc(sizeof(rsle *) * nrmtsites);
         for (int i = 0; i < nrmtsites; i++) {
+            /* An empty local log shares no entry with anyone: the whole
+             * remote log is non-local and the common point is "before
+             * the first entry" (NULL). */
+            if (sllog->cursize == 0) {
+                CommonPoints[i] = NULL;
+                continue;
+            }
             CommonPoints[i] = LatestCommonPoint(sllog, &srlogs[i]);
             if (!CommonPoints[i]) {
                 LogMsg(
@@ -214,10 +229,12 @@ static arrlist *FindRemoteOps(arrlist *sllog, olist **rlogs, int nrmtsites)
             olist_iterator next(*(rlogs[i]));
             rsle *r;
             // scan remote log until common point
-            while ((r = (rsle *)next()))
-                if (r == CommonPoints[i])
-                    break;
-            CODA_ASSERT(r);
+            if (CommonPoints[i]) {
+                while ((r = (rsle *)next()))
+                    if (r == CommonPoints[i])
+                        break;
+                CODA_ASSERT(r);
+            }
             // copy rest of remote log
             while ((r = (rsle *)next()))
                 nonlocalops[i].add((void *)r);

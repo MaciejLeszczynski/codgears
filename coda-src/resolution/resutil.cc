@@ -51,7 +51,7 @@ extern "C" {
 #include "rescomm.h"
 #include "resutil.h"
 
-he *FindHE(olist *list, long hostaddress)
+he *FindHE(olist *list, uint32_t hostaddress)
 {
     olist_iterator next(*list);
     he *h;

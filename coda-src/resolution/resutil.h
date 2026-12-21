@@ -33,11 +33,11 @@ listed in the file CREDITS.
 
 struct he : public olink {
     olist vlist;
-    long hid;
+    uint32_t hid; /* IPv4 host address, host byte order */
 
-    he(long id) { hid = id; }
+    he(uint32_t id) { hid = id; }
 };
-he *FindHE(olist *list, long hostaddress);
+he *FindHE(olist *list, uint32_t hostaddress);
 
 #define DIROPNAMESIZE 256
 

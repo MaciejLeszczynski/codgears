@@ -54,7 +54,10 @@ void ParseRemoteLogs(char *buf, int bufsize, int nentries, olist **hlist,
 
     *hlist = new olist();
 
-    int currenthost = 0;
+    /* host ids are IPv4 addresses, which do not fit in a signed int.
+     * Keep them as uint32_t so that addresses >= 128.0.0.0 are not sign
+     * extended and still match ThisHostAddr in FindHE. */
+    uint32_t currenthost = 0;
     he *currenthe   = NULL;
 
     VnodeId vnode          = 0;
@@ -65,12 +68,12 @@ void ParseRemoteLogs(char *buf, int bufsize, int nentries, olist **hlist,
         rsle *r = &((*RemoteLogEntries)[i]);
 
         // index overloaded to hold hostid when shipped
-        if ((r->index != (int)currenthost)) {
+        if (((uint32_t)r->index != currenthost)) {
             // new host, add new entry to host list
-            currenthe = new he(r->index);
+            currenthe = new he((uint32_t)r->index);
             (*hlist)->append(currenthe);
 
-            currenthost = r->index;
+            currenthost = (uint32_t)r->index;
             vnode       = 0;
             unique      = 0;
             loglist     = NULL;
@@ -136,9 +139,9 @@ remoteloglist *FindLogList(he *hostent, VnodeId vn, Unique_t un)
     return (NULL);
 }
 
-olist *FindRemoteLog(olist *AllLogs, unsigned long hostid, ViceFid *Fid)
+olist *FindRemoteLog(olist *AllLogs, uint32_t hostid, ViceFid *Fid)
 {
-    CODA_ASSERT(hostid != ThisHostAddr);
+    CODA_ASSERT(hostid != (uint32_t)ThisHostAddr);
     he *rhe = FindHE(AllLogs, hostid);
     CODA_ASSERT(rhe);
     remoteloglist *rllp = FindLogList(rhe, Fid->Vnode, Fid->Unique);
