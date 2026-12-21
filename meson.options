@@ -40,3 +40,9 @@ option(
     value: false,
     description: 'embed an RPATH so installed binaries find libraries in a (non-standard) libdir',
 )
+option(
+    'dlm',
+    type: 'feature',
+    value: 'auto',
+    description: 'use the kernel DLM (libdlm) for cluster-wide server resolution locks',
+)

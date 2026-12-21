@@ -202,6 +202,13 @@ endif
 add_project_arguments('-fno-exceptions', language: ['c', 'cpp'])
 add_project_arguments('-fcheck-new', language: 'cpp')
 
+# Kernel DLM (libdlm_lt, the non-threaded libdlm) for cluster-wide
+# resolution locks between file servers, see coda-src/vol/clusterlock.cc.
+dlm_dep = dependency('libdlm_lt', required: get_option('dlm'))
+if dlm_dep.found()
+    conf.set('HAVE_LIBDLM', 1)
+endif
+
 conf.set('PACKAGE_NAME', '"' + meson.project_name() + '"')
 conf.set('PACKAGE_VERSION', '"' + meson.project_version() + '"')
 
