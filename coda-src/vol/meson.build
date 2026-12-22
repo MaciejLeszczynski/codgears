@@ -1,8 +1,6 @@
 vol_sources = [
     'camprivate.h',
     'coda_globals.h',
-    'clusterlock.cc',
-    'clusterlock.h',
     'cvnode.cc',
     'cvnode.h',
     'dirvnode.cc',
@@ -54,7 +52,7 @@ vol_lib = static_library(
         vv_inc,
         lka_inc,
     ],
-    dependencies: [rvm_rpc2_dep, vicedep_gen_dep, auth2_gen_dep, dlm_dep],
+    dependencies: [rvm_rpc2_dep, vicedep_gen_dep, auth2_gen_dep],
 )
 
 vol_inc = include_directories('.')
@@ -62,7 +60,6 @@ vol_inc = include_directories('.')
 vol_dep = declare_dependency(
     include_directories: vol_inc,
     link_with: vol_lib,
-    dependencies: dlm_dep,
 )
 
 if not get_option('build_server').disabled()

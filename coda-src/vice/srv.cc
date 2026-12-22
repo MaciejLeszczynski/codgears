@@ -117,7 +117,6 @@ extern void rpc2_simplifyHost(RPC2_HostIdent *, RPC2_PortIdent *);
 #include <vrdb.h>
 #include <rescomm.h>
 #include <lockqueue.h>
-#include <clusterlock.h>
 #include <coda_getservbyname.h>
 #include "coppend.h"
 #include "daemonizer.h"
@@ -141,7 +140,6 @@ int check_reintegration_retry; // default 1
 int comparedirreps; // default 1
 int pathtiming; // default 0
 int pollandyield; // default 1
-static int UseDLM; // default 0, "dlm" in server.conf
 const char *CodaSrvIp; // default NULL ('ipaddress' in server.conf)
 
 /* local */
@@ -579,7 +577,6 @@ int main(int argc, char *argv[]) EXCLUDES_TRANSACTION
     InitCopPendingTable();
 
     /* Initialize the lock queue and the resolution comm package */
-    ClusterLock_Init(UseDLM);
     InitLockQueue();
     ResCommInit();
     server.Tag            = RPC2_SUBSYSBYID;
@@ -1442,7 +1439,6 @@ static int ReadConfigFile(void)
     CODACONF_INT(AllowSHA, "allow_sha", 0);
     CODACONF_INT(comparedirreps, "comparedirreps", 1);
     CODACONF_INT(pollandyield, "pollandyield", 1);
-    CODACONF_INT(UseDLM, "dlm", 0);
     CODACONF_INT(pathtiming, "pathtiming", 1);
     CODACONF_INT(MapPrivate, "mapprivate", 0);
     CODACONF_STR(CodaSrvIp, "ipaddress", NULL);

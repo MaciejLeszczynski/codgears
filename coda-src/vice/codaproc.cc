@@ -65,7 +65,6 @@ extern "C" {
 #include <recov_vollog.h>
 #include "coppend.h"
 #include <lockqueue.h>
-#include <clusterlock.h>
 #include <vldb.h>
 #include <vrdb.h>
 #include <repio.h>
@@ -308,22 +307,8 @@ static long ViceResolveOne(vrent *vre, int reson, ViceFid *Fid,
     long lockerror    = 0;
     int logsizes      = 0;
     int j;
-    struct ClusterLock *reslock = NULL;
 
     SLog(2, "ViceResolveOne(%s)", FID_(Fid));
-
-    /* Only one coordinator per replicated volume, cluster-wide. Holding this
-     * DLM lock for the whole resolution also tells the subordinates that
-     * their volume locks are still in use (see lqman::func). If the DLM is
-     * not available we carry on with the classic volume locks only. */
-    if (ClusterLock_Enabled()) {
-        int clerr = ClusterLock_AcquireResolve(Fid->Volume, &reslock);
-        if (clerr == EWOULDBLOCK) {
-            SLog(0, "ViceResolve: volume %x is being resolved by another server",
-                 Fid->Volume);
-            return EWOULDBLOCK;
-        }
-    }
 
     if (pathtiming && probingon && (!(ISDIR(*Fid)))) {
         FileresTPinfo = new timing_path(MAXPROBES);
@@ -394,9 +379,6 @@ UnlockExit:
 FreeGroups:
     if (mgrp)
         PutResMgroup(&mgrp);
-    /* after UnlockVol: subordinates may now treat a remaining volume lock
-     * as leaked */
-    ClusterLock_Release(reslock);
     PROBE(FileresTPinfo, COORDENDVICERESOLVE);
     if (lockerror) {
         SLog(0,
